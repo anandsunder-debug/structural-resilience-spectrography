@@ -43,7 +43,7 @@ class ExperimentConfig:
             raise ValueError("random_edge_probability must be in (0, 1]")
         if any(not 0 < x < 1 for x in self.load_levels):
             raise ValueError("load levels must be in (0, 1)")
-        if any(x not in {"ring", "random"} for x in self.graph_families):
+        if any(x not in {"ring", "random", "star", "mesh"} for x in self.graph_families):
             raise ValueError("unsupported graph family")
 
 
@@ -53,6 +53,17 @@ def _make_graph(rng: np.random.Generator, n: int, family: str, p: float) -> np.n
         for i in range(n):
             a[i, (i + 1) % n] = 1.0
             a[i, (i + 2) % n] = 1.0
+    elif family == "star":
+        hub = 0
+        for i in range(1, n):
+            a[i, hub] = 1.0
+            a[hub, i] = 1.0
+    elif family == "mesh":
+        for i in range(n):
+            a[i, (i + 1) % n] = 1.0
+            a[i, (i - 1) % n] = 1.0
+            if n > 4:
+                a[i, (i + 2) % n] = 1.0
     else:
         mask = rng.random((n, n)) < p
         np.fill_diagonal(mask, False)
