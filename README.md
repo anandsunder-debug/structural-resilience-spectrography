@@ -54,3 +54,14 @@ Run `python scripts/run_benchmark.py` to generate JSON and CSV outputs locally. 
 ## Topology generalization and telemetry robustness
 
 The automated benchmark now includes leave-one-topology-family-out evaluation across ring, random, star and mesh graphs, with disjoint training/test seed groups and a grid of telemetry noise and missingness conditions. Results and evidence limitations are documented in [topology generalization results](docs/topology-generalization-results-2026-12-30.md). The latest benchmark artifact is available from [GitHub Actions run #6](https://github.com/anandsunder-debug/structural-resilience-spectrography/actions/runs/52677510664).
+
+
+## Adaptive structural-spectral fusion
+
+The next-stage experiment implements leakage-aware contextual fusion using
+cross-fitted SRI-only and spectral-only branch predictions. Its meta-model
+conditions on load, generic topology descriptors and telemetry-quality settings,
+and is evaluated on unseen seeds and held-out topology families. It is compared
+with fixed concatenation and the individual branches across noise/missingness
+conditions. See [adaptive fusion protocol](docs/adaptive-fusion-protocol.md).
+The experiment remains synthetic and does not establish production benefit.
