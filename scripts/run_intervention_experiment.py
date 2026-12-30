@@ -19,7 +19,7 @@ def main() -> None:
     ))
     path = Path(args.output)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(result, indent=2, sort_keys=True, allow_nan=False) + "\\n", encoding="utf-8")
+    path.write_text(json.dumps(result, indent=2, sort_keys=True, allow_nan=False) + "\n", encoding="utf-8")
     print(json.dumps({
         "experiment": result["experiment"], "research_status": result["research_status"],
         "scenario_count": result["scenario_count"], "sha256": result["sha256"],
