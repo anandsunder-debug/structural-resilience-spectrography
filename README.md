@@ -65,3 +65,18 @@ and is evaluated on unseen seeds and held-out topology families. It is compared
 with fixed concatenation and the individual branches across noise/missingness
 conditions. See [adaptive fusion protocol](docs/adaptive-fusion-protocol.md).
 The experiment remains synthetic and does not establish production benefit.
+
+
+## Structural–Telemetry Evidence Attribution (STEA)
+
+The new STEA evaluator compares architecture-only, telemetry-only and combined
+probability predictions on matched observations. It estimates incremental
+Brier-score contributions and uncertainty using a grouped bootstrap, then
+returns a bounded evidence state such as structural-dominant,
+telemetry-dominant, complementary evidence or insufficient evidence.
+
+See [the STEA protocol](docs/evidence-attribution-protocol.md) and the
+versioned [STEA evidence artifact schema](schemas/stea-evidence-attribution.v0.1.schema.json).
+The automated synthetic benchmark exports an evidence-attribution JSON record.
+This remains a synthetic research demonstration, not causal attribution or
+production validation.
