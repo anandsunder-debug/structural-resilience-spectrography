@@ -1,0 +1,8 @@
+Structural Resilience Spectrography (SRS) research bootstrap.
+
+This repository combines original integration scaffolding with research concepts
+from the SRI and Structural Spectrography workstreams. Do not copy upstream source
+code without preserving its license, notices, and pinned provenance.
+
+The MITNC-1.1 license text is included in LICENSE. Verify ownership and licensing
+before distributing derivative implementations or adding third-party material.
