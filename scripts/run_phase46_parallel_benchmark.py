@@ -1,0 +1,1 @@
+from srs.phase46_parallel_benchmark import main\n\nif __name__ == "__main__":\n    main()\n
