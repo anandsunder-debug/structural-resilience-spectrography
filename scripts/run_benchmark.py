@@ -64,7 +64,7 @@ def main() -> None:
         folds=4,
     )
     (output / "adaptive-fusion.json").write_text(
-        json.dumps(adaptive, indent=2, sort_keys=True, allow_nan=False) + "\\n",
+        json.dumps(adaptive, indent=2, sort_keys=True, allow_nan=False) + "\n",
         encoding="utf-8",
     )
     with (output / "adaptive-fusion-summary.csv").open("w", newline="", encoding="utf-8") as handle:
