@@ -140,3 +140,24 @@ See [Phase 4.3 protocol](docs/phase-4-3-spectral-sensitivity.md).
 
 All Phase 4.3 results remain synthetic and descriptive. Symmetrized Laplacian
 metrics discard edge direction; correlations are unadjusted and not causal.
+
+
+## Phase 4.4: topology/load-conditioned intervention analysis
+
+Phase 4.4 estimates paired Group A-minus-Control effects overall and by
+topology/load cell for cascade, failed-node fraction, unavailable-service
+fraction and stabilization steps. It uses seed-cluster bootstrap intervals,
+fits descriptive topology/load/spectral interaction models, and compares
+topology/load-only versus spectral-augmented models using grouped seed-held-out
+cross-validation. Positive held-out error improvement means spectral deltas
+add predictive value beyond topology and load in the synthetic simulator.
+
+Run with
+`python scripts/run_phase44_analysis.py --input phase-4-3-spectral-sensitivity.json`
+or from Android via **Actions → phase-4-4-conditioned-intervention-analysis →
+Run workflow**. The workflow regenerates matched Phase 4.2 and Phase 4.3 inputs
+and uploads all three result files as a 90-day artifact.
+
+See the [Phase 4.4 protocol](docs/phase-4-4-conditioned-intervention-analysis.md).
+All estimates remain simulator-specific; regression associations are not causal
+mediation and held-out seed performance is not real-system validation.
