@@ -2,25 +2,15 @@
 
 A research and computational workbench for studying structural resilience alongside time-frequency and modal signatures in dynamic systems.
 
-> **Research status:** This repository is an initial bootstrap. It is not a validated resilience metric, production runtime, or evidence of causal prediction. Results must be reported with model assumptions, data provenance, controls, and evidence level.
+> **Research status:** The engines are explicit research implementations, not validated operational metrics, causal predictors, or production control logic.
 
-## Research question
+## Implemented feature engines
 
-Do spectral and modal features add reproducible diagnostic or predictive information beyond structural-resilience measures alone, under matched workloads and held-out evaluation?
+1. **Directed load-aware SRI** — `srs.sri.compute_directed_sri`: builds J and K under an explicit caller-to-callee convention, solves the response, calculates bounded harm and SRIload, and reports singular-value/conditioning diagnostics.
+2. **Time-frequency analysis** — `srs.spectral.compute_spectral_features`: Hann-windowed STFT features including dominant frequency, centroid, normalized entropy, flatness, RMS, peak, and frame power. Includes optional missing-sample interpolation and a band-power helper.
+3. **Undirected graph modes** — `srs.graph_modes.compute_graph_modes`: symmetric Laplacian eigenmodes, connected components, algebraic connectivity, spectral gap, pseudoinverse trace, and Kirchhoff index for connected graphs.
 
-## Scope
-
-- Preserve distinct graph/operator assumptions in the SRI and spectrography workstreams.
-- Compare SRI-only, spectral/modal-only, and combined feature sets on identical splits.
-- Use null, permutation, phase-surrogate, load-only, cadence, and missingness controls.
-- Keep the dashboard read-only; production actuation is out of scope.
-
-## Repository layout
-
-- `src/srs/`: contracts and experimental fusion boundary.
-- `docs/`: research charter, mathematical framework, architecture, protocol, and roadmap.
-- `dashboard/`: read-only Streamlit workbench scaffold.
-- `tests/`: contract tests.
+The directed SRI and undirected Laplacian engines are separate model families. Their assumptions and outputs must not be silently combined.
 
 ## Quick start
 
@@ -35,10 +25,10 @@ streamlit run dashboard/app.py
 
 ## Research discipline
 
-SRI load-aware directed operators and symmetric undirected Laplacian-energy formulations are not interchangeable. Each experiment must declare graph directionality, operator, normalization, sampling cadence, missingness policy, workload model, and provenance. Do not interpret correlation as causation or synthetic demonstrations as production validation.
+Declare graph directionality, operator, coupling/stress semantics, normalization, sampling cadence, missingness policy, workload model, and provenance. Compare SRI-only, spectral-only, and combined models on identical splits with null, permutation, phase-surrogate, load-only, cadence, and missingness controls. Do not interpret correlation as causation or synthetic demonstrations as production validation.
 
-See [`docs/source-map.md`](docs/source-map.md) for known upstream boundaries. Pin upstream versions/commits and preserve notices before importing code.
+See `docs/mathematical-framework.md` for equations and precise implemented conventions; `docs/experiment-protocol.md` for evaluation discipline; and `docs/source-map.md` for upstream boundaries.
 
 ## License
 
-See [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE). The bootstrap carries the MITNC-1.1 terms supplied for the Structural Spectrography research lineage. Review provenance and ownership before adding third-party or upstream code.
+See `LICENSE` and `NOTICE`. Review provenance and ownership before adding third-party or upstream code.
