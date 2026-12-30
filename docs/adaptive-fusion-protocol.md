@@ -71,3 +71,48 @@ the same illustrative cascade simulator. Cross-fitting reduces stacking
 leakage but cannot establish real-world generalization, causal adaptation or
 operational benefit. The meta-model is not a canonical SRI score or a
 production controller.
+
+
+## First executed synthetic results — 2026-12-30
+
+The automated benchmark completed successfully in GitHub Actions run
+[#10](https://github.com/anandsunder-debug/structural-resilience-spectrography/actions/runs/52710260867).
+Its artifact contains valid `adaptive-fusion.json` and
+`adaptive-fusion-summary.csv` files. The study produced 144 evaluations:
+four held-out families × four models × three noise levels × three missingness
+levels, using 28 training seeds, 12 disjoint test seeds and four cross-fitting
+folds.
+
+Macro-averages over the 36 family/condition cells per model:
+
+| Model | Accuracy | Balanced accuracy | Brier score | ROC AUC | Lowest cell accuracy |
+|---|---:|---:|---:|---:|---:|
+| Adaptive cross-fitted | **0.9591** | 0.8959 | **0.0469** | 0.9735 | **0.8611** |
+| Fixed combined | 0.8765 | 0.8985 | 0.0811 | **0.9837** | 0.6667 |
+| Spectral-only | 0.8796 | **0.9082** | 0.0784 | 0.9779 | 0.6111 |
+| SRI-only | 0.8225 | 0.7782 | 0.1330 | 0.9104 | 0.7222 |
+
+Paired adaptive-minus-fixed differences over the 36 matched cells:
+- Accuracy: +0.0826 on average; adaptive higher in 24 cells, tied in 9.
+- Balanced accuracy: -0.0027 on average; adaptive higher in 16 cells,
+  tied in 8.
+- Brier score: -0.0342 on average; lower (better) for adaptive in 29 cells.
+- ROC AUC: -0.0102 on average; adaptive higher in 11 cells, tied in 18.
+
+### Interpretation
+
+The first synthetic run gives a promising but mixed signal. Contextual
+cross-fitted fusion has substantially higher macro accuracy, lower Brier score
+and a higher worst-cell accuracy than fixed concatenation. However, it does
+not lead on balanced accuracy or ROC AUC; spectral-only has the best balanced
+accuracy and fixed concatenation has the best ROC AUC. Accuracy alone would
+therefore overstate the result, particularly if class prevalence varies.
+
+The current evidence supports further investigation of context-aware
+calibration and robustness, not a claim that adaptive fusion is universally
+superior. Results are macro-averages over a finite synthetic grid, not
+independent replications or population confidence intervals. One seed
+partition, one ridge regularization setting and one simulator are used. The
+next evaluation should repeat the entire outer split over multiple seeds,
+predeclare a primary metric, inspect per-family paired differences, and test
+on externally sourced telemetry before drawing broader conclusions.
