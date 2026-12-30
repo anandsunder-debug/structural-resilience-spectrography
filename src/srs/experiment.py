@@ -227,3 +227,127 @@ def run_synthetic_experiment(config: ExperimentConfig | None = None) -> dict[str
             "Feature concatenation is an ablation, not a learned or canonical composite SRI score.",
         ],
     }
+
+
+def run_robust_benchmark(config: ExperimentConfig | None = None, *,
+                         repeats: int = 20, permutations: int = 100,
+                         bootstrap_samples: int = 1000,
+                         benchmark_seed: int = 20261230) -> dict[str, Any]:
+    """Repeated grouped-seed validation with load-only and permutation controls.
+
+    Confidence intervals are percentile intervals across repeated grouped splits;
+    they quantify split sensitivity, not population sampling uncertainty.
+    """
+    cfg = config or ExperimentConfig()
+    cfg.validate()
+    if repeats < 2 or permutations < 0 or bootstrap_samples < 100:
+        raise ValueError("repeats>=2, permutations>=0 and bootstrap_samples>=100 required")
+    rows = [
+        _simulate(seed, family, load, cfg)
+        for seed in cfg.seeds
+        for family in cfg.graph_families
+        for load in cfg.load_levels
+    ]
+    y = np.asarray([row["cascade"] for row in rows], dtype=float)
+    feature_sets = {
+        "sri_only": ["sri_load"],
+        "spectral_only": ["spectral_rms", "spectral_entropy", "spectral_centroid_hz", "spectral_flatness"],
+        "combined": ["sri_load", "spectral_rms", "spectral_entropy", "spectral_centroid_hz", "spectral_flatness"],
+        "load_only_control": ["load"],
+    }
+    x_by_model = {
+        name: np.asarray([[row[col] for col in columns] for row in rows], dtype=float)
+        for name, columns in feature_sets.items()
+    }
+    seed_values = np.asarray([row["seed"] for row in rows])
+    unique_seeds = np.asarray(sorted(cfg.seeds))
+    rng = np.random.default_rng(benchmark_seed)
+    per_split: dict[str, list[dict[str, float]]] = {name: [] for name in feature_sets}
+    permutation_aucs: list[float] = []
+    split_records = []
+
+    for split_index in range(repeats):
+        shuffled = rng.permutation(unique_seeds)
+        cut = max(2, min(len(shuffled) - 2, int(len(shuffled) * cfg.train_fraction)))
+        train_seeds = set(int(value) for value in shuffled[:cut])
+        train_mask = np.isin(seed_values, list(train_seeds))
+        test_mask = ~train_mask
+        split_records.append({
+            "split": split_index,
+            "train_seeds": sorted(train_seeds),
+            "test_seeds": sorted(set(cfg.seeds) - train_seeds),
+        })
+        for name, x in x_by_model.items():
+            scores = _fit_predict(x[train_mask], y[train_mask], x[test_mask], cfg.ridge_alpha)
+            per_split[name].append(_metrics(y[test_mask], scores))
+
+        if permutations:
+            x = x_by_model["combined"]
+            x_train, y_train = x[train_mask], y[train_mask]
+            x_test, y_test = x[test_mask], y[test_mask]
+            for _ in range(permutations):
+                permuted = rng.permutation(y_train)
+                scores = _fit_predict(x_train, permuted, x_test, cfg.ridge_alpha)
+                auc = _auc(y_test, scores)
+                if np.isfinite(auc):
+                    permutation_aucs.append(float(auc))
+
+    summaries = {}
+    for name, records in per_split.items():
+        summaries[name] = {}
+        for metric in ("accuracy", "balanced_accuracy", "brier_score", "roc_auc", "positive_rate"):
+            values = np.asarray([record[metric] for record in records], dtype=float)
+            values = values[np.isfinite(values)]
+            if not values.size:
+                summaries[name][metric] = {"mean": None, "ci95": [None, None], "valid_splits": 0}
+                continue
+            boot = np.asarray([
+                np.mean(rng.choice(values, size=len(values), replace=True))
+                for _ in range(bootstrap_samples)
+            ])
+            summaries[name][metric] = {
+                "mean": float(np.mean(values)),
+                "ci95": [float(np.quantile(boot, 0.025)), float(np.quantile(boot, 0.975))],
+                "valid_splits": int(values.size),
+            }
+
+    observed_auc = summaries["combined"]["roc_auc"]["mean"]
+    if observed_auc is not None and permutation_aucs:
+        # One-sided empirical permutation tail with the standard +1 correction.
+        permutation_p = float((1 + np.sum(np.asarray(permutation_aucs) >= observed_auc)) /
+                              (1 + len(permutation_aucs)))
+    else:
+        permutation_p = None
+
+    payload = {"config": asdict(cfg), "rows": rows, "splits": split_records,
+               "summaries": summaries, "permutation_aucs": permutation_aucs}
+    fingerprint = hashlib.sha256(
+        json.dumps(payload, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
+    ).hexdigest()
+    return {
+        "experiment": "synthetic_structural_spectral_robust_benchmark_v1",
+        "research_status": "synthetic_demonstration_not_real_world_validation",
+        "config": asdict(cfg),
+        "repeats": repeats,
+        "permutations_per_split": permutations,
+        "bootstrap_samples": bootstrap_samples,
+        "row_count": len(rows),
+        "scenario_records": rows,
+        "split_records": split_records,
+        "metrics": summaries,
+        "permutation_control": {
+            "control": "combined_features_with_training_labels_permuted",
+            "valid_permuted_auc_count": len(permutation_aucs),
+            "empirical_one_sided_p_value": permutation_p,
+            "interpretation": "Exploratory synthetic null diagnostic; not a causal test.",
+        },
+        "sha256": fingerprint,
+        "limitations": [
+            "All scenarios are synthetic and use illustrative routing, overload and telemetry rules.",
+            "Confidence intervals describe repeated split sensitivity, not uncertainty over real-world populations.",
+            "Repeated splits reuse the same finite scenario set and are not independent replications.",
+            "Permutation control is exploratory and may be affected by class imbalance and split dependence.",
+            "The load-only baseline is a confounding diagnostic, not a causal adjustment.",
+            "No production prediction, causal inference or operational validation is established.",
+        ],
+    }
