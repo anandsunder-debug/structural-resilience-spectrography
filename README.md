@@ -161,3 +161,24 @@ and uploads all three result files as a 90-day artifact.
 See the [Phase 4.4 protocol](docs/phase-4-4-conditioned-intervention-analysis.md).
 All estimates remain simulator-specific; regression associations are not causal
 mediation and held-out seed performance is not real-system validation.
+
+
+## Phase 4.5: capacity-aware structural intervention and recovery
+
+Phase 4.5 implements a matched 2×2 experiment crossing topology (original
+versus one added dependency) with routing policy (equal split versus
+headroom-weighted capacity-aware split). It adds an explicit propagation,
+repair-delay and service-restoration sequence, and reports topology effects
+under each routing policy, routing-policy effects, difference-in-differences,
+and seed-cluster bootstrap intervals.
+
+Run with:
+python scripts/run_phase45_capacity_recovery.py --seeds 100 --bootstrap-samples 1000 --repair-delay-steps 3
+
+Or from Android via Actions → phase-4-5-capacity-aware-recovery → Run workflow.
+The workflow uploads a 90-day JSON artifact.
+
+Capacity-aware routing is headroom-weighted rather than hard admission control.
+Repair is a simplified parallel delay and restoration reset. The experiment is
+synthetic and does not establish production-safe routing or universal causal
+effects. See docs/phase-4-5-capacity-aware-routing-recovery.md.
