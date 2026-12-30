@@ -17,6 +17,11 @@ on:
         required: true
         default: "3"
         type: string
+      workers:
+        description: Parallel local process workers (1 is serial)
+        required: true
+        default: "4"
+        type: string
 jobs:
   capacity-aware-recovery:
     runs-on: ubuntu-latest

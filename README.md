@@ -182,3 +182,7 @@ Capacity-aware routing is headroom-weighted rather than hard admission control.
 Repair is a simplified parallel delay and restoration reset. The experiment is
 synthetic and does not establish production-safe routing or universal causal
 effects. See docs/phase-4-5-capacity-aware-routing-recovery.md.
+
+## MIG-compatible parallel experiment execution
+
+Phase 4.5 supports deterministic process-level parallelism across independent seed clusters. Each seed is represented by a MIG v0.1-compatible INVOKE envelope, then executed by a local process worker pool; paired contrasts and seed-cluster bootstrap remain in the parent process. See [MIG parallel execution](docs/mig-parallel-experiment-execution.md) for the runtime boundary, commands and validation requirements.
