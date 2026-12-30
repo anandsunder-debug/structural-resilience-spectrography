@@ -45,7 +45,10 @@ on the held-out family. Test telemetry is evaluated under a grid of:
 - Feature missingness rates of 0, 0.10 and 0.25, with mean imputation based on the clean training features.
 
 The four model comparisons are repeated: SRI-only, spectral-only, combined and
-load-only control. The outputs are `generalization.json` and
+load-only control. The study uses disjoint training and test seed groups as well
+as a held-out topology family, reducing seed-level leakage across partitions.
+Training features remain clean; noise and missingness are applied only to held-out
+test features. The outputs are `generalization.json` and
 `generalization-summary.csv` in the same workflow artifact.
 
 This is a stress-test of the implementation under controlled synthetic shifts.
