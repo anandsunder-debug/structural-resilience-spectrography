@@ -32,3 +32,10 @@ See `docs/mathematical-framework.md` for equations and precise implemented conve
 ## License
 
 See `LICENSE` and `NOTICE`. Review provenance and ownership before adding third-party or upstream code.
+
+
+## Synthetic experiment harness
+
+`srs.experiment.run_synthetic_experiment` generates deterministic directed service-network scenarios and compares SRI-only, spectral-only, and concatenated feature baselines on a shared seed-held-out split. It returns scenario records, metrics, split membership, configuration, limitations, and a SHA-256 reproducibility fingerprint. See `docs/synthetic-experiment-engine.md`.
+
+The harness is explicitly synthetic and illustrative. Its scores are not evidence of real-world predictive performance, causality, or production readiness.
