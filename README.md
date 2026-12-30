@@ -39,3 +39,8 @@ See `LICENSE` and `NOTICE`. Review provenance and ownership before adding third-
 `srs.experiment.run_synthetic_experiment` generates deterministic directed service-network scenarios and compares SRI-only, spectral-only, and concatenated feature baselines on a shared seed-held-out split. It returns scenario records, metrics, split membership, configuration, limitations, and a SHA-256 reproducibility fingerprint. See `docs/synthetic-experiment-engine.md`.
 
 The harness is explicitly synthetic and illustrative. Its scores are not evidence of real-world predictive performance, causality, or production readiness.
+
+
+## Available results
+
+Verified CI status and the current evidence boundary are documented in [Available implementation and CI results](docs/available-results-2026-12-30.md). CI success confirms the automated test suite passes; it is not a claim that the synthetic benchmark has been executed or that combined features outperform individual feature families.
