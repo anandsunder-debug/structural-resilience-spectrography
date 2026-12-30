@@ -90,3 +90,20 @@ The read-only Prometheus adapter and explicit directed topology loader are imple
 ## Run STEA real-observation intake
 
 Use `python scripts/ingest_prometheus.py` to query a Prometheus-compatible endpoint and create a versioned observation frame from an explicit `caller,callee` topology CSV. The CLI accepts timezone-aware ISO-8601 bounds, a cadence, and repeatable named `--query NAME=PROMQL` arguments. Optional bearer authentication is read from `PROMETHEUS_BEARER_TOKEN` (or the variable selected with `--token-env`); credentials are not passed on the command line. See [the runnable ingestion guide](docs/stea-phase-2-running-ingestion.md). The output intentionally leaves outcome labels and model probabilities null; it is not an attribution result.
+
+## STEA Phase 3: held-out real-observation validation
+
+A Phase 3 evaluation harness now validates independently labelled, held-out
+observations and compares architecture-only, telemetry-only and combined
+probabilities using grouped bootstrap uncertainty. Start with
+`data/stea/real_validation_dataset.template.csv`; follow the
+[Phase 3 validation guide](docs/stea-phase-3-validation-harness.md). Run it
+locally with `scripts/run_stea_validation.py` or from Android via **Actions →
+STEA Phase 3 validation → Run workflow**. Results are uploaded as a 30-day
+workflow artifact. Only sanitized, approved data should be committed.
+
+The harness evaluates supplied predictions; it does not train models or prove
+label independence. Service-level validation still requires a label-preserving
+Prometheus observation frame and service-local architecture features. The
+current Phase 2 adapter aggregates series and applies global topology features,
+so it must not yet be interpreted as service-level evidence.
