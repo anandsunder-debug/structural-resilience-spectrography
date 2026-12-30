@@ -1,0 +1,63 @@
+name: STEA Phase 3 validation
+
+on:
+  workflow_dispatch:
+    inputs:
+      dataset_path:
+        description: Repository path to a sanitized held-out STEA CSV dataset
+        required: true
+        default: data/stea/real_validation_dataset.csv
+        type: string
+      bootstrap_samples:
+        description: Grouped bootstrap replicates (minimum 200)
+        required: true
+        default: "2000"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install package
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]"
+      - name: Validate input path
+        env:
+          DATASET_PATH: ${{ inputs.dataset_path }}
+        run: |
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          path = Path(os.environ["DATASET_PATH"])
+          if path.is_absolute() or ".." in path.parts or not path.is_file():
+              raise SystemExit("Dataset path must be an existing repository file without path traversal.")
+          if path.suffix.lower() != ".csv":
+              raise SystemExit("Dataset must be a CSV file.")
+          PY
+      - name: Run STEA evaluation
+        env:
+          DATASET_PATH: ${{ inputs.dataset_path }}
+          BOOTSTRAP_SAMPLES: ${{ inputs.bootstrap_samples }}
+        run: |
+          python scripts/run_stea_validation.py \
+            --input "$DATASET_PATH" \
+            --output stea-phase-3-result.json \
+            --bootstrap-samples "$BOOTSTRAP_SAMPLES"
+      - name: Upload evaluation result
+        uses: actions/upload-artifact@v4
+        with:
+          name: stea-phase-3-results
+          path: stea-phase-3-result.json
+          if-no-files-found: error
+          retention-days: 30
