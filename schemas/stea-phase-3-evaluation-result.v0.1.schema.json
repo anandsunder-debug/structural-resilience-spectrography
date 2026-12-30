@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "STEA Phase 3 Evaluation Result v0.1",
+  "type": "object",
+  "required": ["schema_version", "method", "evidence_state", "sample_count", "independent_group_count", "metrics", "paired_deltas", "confidence_intervals", "dataset_provenance", "limitations"],
+  "properties": {
+    "schema_version": {"const": "stea-evidence-attribution.v0.1"},
+    "method": {"const": "matched_brier_differences_with_grouped_percentile_bootstrap"},
+    "evidence_state": {"enum": ["complementary_evidence", "structural_contribution", "telemetry_contribution", "structural_dominant", "telemetry_dominant", "combined_model_degrades", "insufficient_evidence"]},
+    "sample_count": {"type": "integer", "minimum": 10},
+    "independent_group_count": {"type": "integer", "minimum": 5},
+    "metrics": {"type": "object"},
+    "paired_deltas": {"type": "object"},
+    "confidence_intervals": {"type": "object"},
+    "dataset_provenance": {"type": "object"},
+    "limitations": {"type": "array", "items": {"type": "string"}}
+  },
+  "additionalProperties": true
+}
