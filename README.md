@@ -118,3 +118,8 @@ service-local topology descriptors. See the
 and [v0.2 schema](schemas/stea-observation-frame.v0.2.schema.json).
 The original v0.1 aggregate mode remains available for backward compatibility.
 This is still observation intake only: labels and predictions remain null.
+
+
+## Phase 4.1: Group A redundant dependencies
+
+The controlled intervention engine includes `srs.interventions.apply_redundant_dependency_intervention`, which creates a deterministic Group A topology by adding explicit directed dependencies while preserving every original edge and weight. The baseline topology must be retained as the paired control. This stage generates interventions only; it does not simulate resilience outcomes or estimate causal effects. See [Group A protocol](docs/phase-4-1-group-a-redundant-dependencies.md).
