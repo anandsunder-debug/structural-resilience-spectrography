@@ -1,0 +1,56 @@
+name: phase-4-4-conditioned-intervention-analysis
+on:
+  workflow_dispatch:
+    inputs:
+      seeds:
+        description: Independent baseline seed count
+        required: true
+        default: "100"
+        type: string
+      bootstrap_samples:
+        description: Seed-cluster bootstrap draws for Phase 4.2 and Phase 4.4
+        required: true
+        default: "1000"
+        type: string
+      folds:
+        description: Grouped seed-held-out cross-validation folds
+        required: true
+        default: "5"
+        type: string
+jobs:
+  conditioned-intervention-analysis:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python -m pip install --upgrade pip
+      - run: python -m pip install -e ".[dev]"
+      - run: python -m pytest -q
+      - name: Generate matched Phase 4.2 input
+        run: >-
+          python scripts/run_intervention_experiment.py
+          --seeds "${{ inputs.seeds }}"
+          --bootstrap-samples "${{ inputs.bootstrap_samples }}"
+          --output phase-4-2-results.json
+      - name: Run Phase 4.3 spectral sensitivity
+        run: >-
+          python scripts/run_spectral_sensitivity.py
+          --input phase-4-2-results.json
+          --output phase-4-3-spectral-sensitivity.json
+      - name: Run Phase 4.4 conditioned intervention analysis
+        run: >-
+          python scripts/run_phase44_analysis.py
+          --input phase-4-3-spectral-sensitivity.json
+          --output phase-4-4-conditioned-analysis.json
+          --bootstrap-samples "${{ inputs.bootstrap_samples }}"
+          --folds "${{ inputs.folds }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: phase-4-4-conditioned-intervention-analysis
+          path: |
+            phase-4-2-results.json
+            phase-4-3-spectral-sensitivity.json
+            phase-4-4-conditioned-analysis.json
+          retention-days: 90
