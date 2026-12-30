@@ -1,0 +1,36 @@
+name: phase-4-2-matched-intervention
+on:
+  workflow_dispatch:
+    inputs:
+      seeds:
+        description: Independent baseline seed count
+        required: true
+        default: "100"
+        type: string
+      bootstrap_samples:
+        description: Paired seed-cluster bootstrap draws
+        required: true
+        default: "2000"
+        type: string
+jobs:
+  matched-control-group-a:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python -m pip install --upgrade pip
+      - run: python -m pip install -e ".[dev]"
+      - run: python -m pytest -q
+      - name: Run matched Control vs Group A experiment
+        run: >-
+          python scripts/run_intervention_experiment.py
+          --seeds "${{ inputs.seeds }}"
+          --bootstrap-samples "${{ inputs.bootstrap_samples }}"
+          --output phase-4-2-results.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: phase-4-2-matched-control-group-a
+          path: phase-4-2-results.json
+          retention-days: 90
