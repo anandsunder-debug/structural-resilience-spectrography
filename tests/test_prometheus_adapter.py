@@ -22,7 +22,7 @@ def test_observer_frame_does_not_invent_labels_or_probabilities(tmp_path):
     series={"latency_seconds":[PrometheusSeries({},((10,.2),))]}
     provenance={"prometheus_url":"https://prometheus.example","query_map":{"latency_seconds":"query"},
                 "topology_source":"edges.csv","operator_family":"directed_load_aware"}
-    payload=build_stea_observation_frame(series,topology,start=10,end=10,cadence_seconds=10,provenance=provenance)
+    payload=build_stea_observation_frame(series,topology,start=10,end=20,cadence_seconds=10,provenance=provenance)
     assert payload["records"][0]["outcome_label"] is None
     out=tmp_path/"frame.json"; write_observation_frame(payload,out)
     assert json.loads(out.read_text())["schema_version"] == "stea-observation-frame.v0.1"
@@ -32,5 +32,5 @@ def test_rejects_bad_topology_and_unsupported_operator(tmp_path):
     with pytest.raises(ValueError): load_directed_topology_csv(path)
     with pytest.raises(ValueError,match="directed_load_aware"):
         build_stea_observation_frame({},{"nodes":["a","b"],"edges":[("a","b")],"direction":"caller_to_callee"},
-          start=1,end=1,cadence_seconds=1,provenance={"prometheus_url":"x","query_map":{},
+          start=1,end=2,cadence_seconds=1,provenance={"prometheus_url":"x","query_map":{},
           "topology_source":"x","operator_family":"undirected_laplacian"})
