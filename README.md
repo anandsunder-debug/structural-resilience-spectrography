@@ -123,3 +123,20 @@ This is still observation intake only: labels and predictions remain null.
 ## Phase 4.1: Group A redundant dependencies
 
 The controlled intervention engine includes `srs.interventions.apply_redundant_dependency_intervention`, which creates a deterministic Group A topology by adding explicit directed dependencies while preserving every original edge and weight. The baseline topology must be retained as the paired control. This stage generates interventions only; it does not simulate resilience outcomes or estimate causal effects. See [Group A protocol](docs/phase-4-1-group-a-redundant-dependencies.md).
+
+
+## Phase 4.3: spectral sensitivity under intervention
+
+The Phase 4.3 engine reconstructs matched Phase 4.2 Control and Group A
+topologies and quantifies pre/post structural changes. It reports the directed
+adjacency spectral radius separately from symmetrized combinatorial-Laplacian
+descriptors (algebraic connectivity, largest eigenvalue, component count),
+degree concentration, eigenvector localization and single-edge perturbation
+sensitivity. Descriptive associations with Phase 4.2 failure-burden deltas are
+reported by topology/load condition. Run locally with
+`python scripts/run_spectral_sensitivity.py --input phase-4-2-results.json`,
+or use **Actions → phase-4-3-spectral-sensitivity → Run workflow**.
+See [Phase 4.3 protocol](docs/phase-4-3-spectral-sensitivity.md).
+
+All Phase 4.3 results remain synthetic and descriptive. Symmetrized Laplacian
+metrics discard edge direction; correlations are unadjusted and not causal.
