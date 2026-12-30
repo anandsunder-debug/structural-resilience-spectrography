@@ -65,3 +65,17 @@ These family-level differences show that the ranking depends on topology. They s
 ## Reproducibility
 
 The workflow artifact contains the per-scenario records, metrics summary and complete generalization JSON. The benchmark run and artifact are linked above. The original robust benchmark continues to report repeated grouped-split sensitivity and permutation diagnostics separately.
+
+
+## Full corruption-grid aggregate
+
+To complement the clean-only and selected combined-model comparisons above, the following values average each model across all nine noise/missingness settings and all four held-out topology families. They are descriptive macro-averages over 36 cells per model.
+
+| Model | Mean accuracy across grid | Mean ROC AUC across grid | Lowest cell accuracy |
+|---|---:|---:|---:|
+| SRI-only | 0.8002 | 0.8726 | 0.5833 |
+| Spectral-only | 0.8927 | 0.9565 | 0.8056 |
+| Combined | 0.8889 | 0.9512 | 0.8056 |
+| Load-only control | 0.8156 | 0.8459 | 0.5833 |
+
+This aggregate reinforces that spectral-only is marginally ahead of combined on these generated conditions. The result argues against treating feature fusion as an automatic improvement. The lowest cell accuracy is a descriptive worst-case cell, not a robust lower confidence bound.
