@@ -1,0 +1,7 @@
+cff-version: 1.2.0
+message: "If you use this research workbench, please cite the repository."
+title: "Structural Resilience Spectrography"
+authors:
+  - family-names: Sunder
+    given-names: Anand
+version: 0.1.0
