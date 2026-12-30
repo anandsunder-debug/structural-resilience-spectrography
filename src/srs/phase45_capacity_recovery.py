@@ -1,6 +1,7 @@
 """Phase 4.5: capacity-aware routing and explicit service restoration."""
 from __future__ import annotations
 
+from concurrent.futures import ProcessPoolExecutor
 from dataclasses import asdict, dataclass
 import hashlib
 import json
@@ -10,6 +11,7 @@ import numpy as np
 
 from .experiment import _make_graph
 from .interventions import RedundantDependencyConfig, apply_redundant_dependency_intervention
+from .mig_execution import build_phase45_seed_job, validate_phase45_seed_job
 
 ARMS = ("control_naive", "redundant_naive", "control_capacity_aware", "redundant_capacity_aware")
 METRICS = ("cascade", "peak_failed_node_fraction", "unavailable_service_fraction_time",
@@ -29,6 +31,7 @@ class CapacityRecoveryConfig:
     max_propagation_steps: int = 20
     bootstrap_samples: int = 1000
     experiment_seed: int = 20261230
+    workers: int = 1
 
     def validate(self) -> None:
         if len(self.seeds) < 5 or len(set(self.seeds)) != len(self.seeds):
@@ -47,6 +50,8 @@ class CapacityRecoveryConfig:
             raise ValueError("redundancy, repair delay and propagation limit must be positive")
         if self.bootstrap_samples < 100:
             raise ValueError("bootstrap_samples must be at least 100")
+        if self.workers < 1:
+            raise ValueError("workers must be at least 1")
 
 
 def _redistribute_load(adjacency: np.ndarray, current_load: np.ndarray,
@@ -142,6 +147,48 @@ def _simulate_arm(adjacency: np.ndarray, capacity: np.ndarray, utilization: floa
     }
 
 
+def _run_seed_rows(seed: int, cfg: CapacityRecoveryConfig) -> list[dict[str, Any]]:
+    """Execute all matched topology/load scenarios for one independent seed."""
+    seed_rows: list[dict[str, Any]] = []
+    for family_index, family in enumerate(cfg.graph_families):
+        graph_seed = int(seed * 10007 + family_index * 7919 + cfg.experiment_seed)
+        baseline = _make_graph(np.random.default_rng(graph_seed), cfg.n_nodes,
+                               family, cfg.random_edge_probability)
+        capacity = np.random.default_rng(graph_seed + 1).uniform(.88, 1.12, cfg.n_nodes)
+        initial = int(np.random.default_rng(graph_seed + 2).integers(0, cfg.n_nodes))
+        augmented = apply_redundant_dependency_intervention(
+            baseline, RedundantDependencyConfig(
+                additions=cfg.redundancy_additions, seed=graph_seed + 3
+            )
+        )["adjacency"]
+        for load in cfg.load_levels:
+            arms = {
+                "control_naive": _simulate_arm(baseline, capacity, load, initial,
+                    cfg.cascade_threshold, cfg.max_propagation_steps, cfg.repair_delay_steps, "naive"),
+                "redundant_naive": _simulate_arm(augmented, capacity, load, initial,
+                    cfg.cascade_threshold, cfg.max_propagation_steps, cfg.repair_delay_steps, "naive"),
+                "control_capacity_aware": _simulate_arm(baseline, capacity, load, initial,
+                    cfg.cascade_threshold, cfg.max_propagation_steps, cfg.repair_delay_steps, "capacity_aware"),
+                "redundant_capacity_aware": _simulate_arm(augmented, capacity, load, initial,
+                    cfg.cascade_threshold, cfg.max_propagation_steps, cfg.repair_delay_steps, "capacity_aware"),
+            }
+            seed_rows.append({
+                "seed": int(seed), "family": family, "load": float(load),
+                "initial_failed_node": initial,
+                "baseline_edge_count": int(np.count_nonzero(baseline)),
+                "augmented_edge_count": int(np.count_nonzero(augmented)),
+                "arms": arms,
+            })
+    return seed_rows
+
+
+def _execute_phase45_mig_job(job: dict[str, Any]) -> list[dict[str, Any]]:
+    """Validate a MIG v0.1-style job envelope and execute its seed partition."""
+    payload = validate_phase45_seed_job(job)
+    cfg = CapacityRecoveryConfig(**payload["config"])
+    return _run_seed_rows(int(payload["seed"]), cfg)
+
+
 def _bootstrap_contrast(rows: list[dict[str, Any]], left: str, right: str,
                         metric: str, seeds: tuple[int, ...], samples: int,
                         rng: np.random.Generator) -> dict[str, Any]:
@@ -169,33 +216,15 @@ def run_capacity_aware_recovery_experiment(
     cfg = config or CapacityRecoveryConfig()
     cfg.validate()
     rng = np.random.default_rng(cfg.experiment_seed)
-    rows: list[dict[str, Any]] = []
-    for seed in cfg.seeds:
-        for family_index, family in enumerate(cfg.graph_families):
-            graph_seed = int(seed * 10007 + family_index * 7919 + cfg.experiment_seed)
-            baseline = _make_graph(np.random.default_rng(graph_seed), cfg.n_nodes,
-                                   family, cfg.random_edge_probability)
-            capacity = np.random.default_rng(graph_seed + 1).uniform(.88, 1.12, cfg.n_nodes)
-            initial = int(np.random.default_rng(graph_seed + 2).integers(0, cfg.n_nodes))
-            augmented = apply_redundant_dependency_intervention(
-                baseline, RedundantDependencyConfig(
-                    additions=cfg.redundancy_additions, seed=graph_seed + 3
-                )
-            )["adjacency"]
-            for load in cfg.load_levels:
-                arms = {
-                    "control_naive": _simulate_arm(baseline, capacity, load, initial,
-                        cfg.cascade_threshold, cfg.max_propagation_steps, cfg.repair_delay_steps, "naive"),
-                    "redundant_naive": _simulate_arm(augmented, capacity, load, initial,
-                        cfg.cascade_threshold, cfg.max_propagation_steps, cfg.repair_delay_steps, "naive"),
-                    "control_capacity_aware": _simulate_arm(baseline, capacity, load, initial,
-                        cfg.cascade_threshold, cfg.max_propagation_steps, cfg.repair_delay_steps, "capacity_aware"),
-                    "redundant_capacity_aware": _simulate_arm(augmented, capacity, load, initial,
-                        cfg.cascade_threshold, cfg.max_propagation_steps, cfg.repair_delay_steps, "capacity_aware"),
-                }
-                rows.append({"seed": int(seed), "family": family, "load": float(load),
-                    "initial_failed_node": initial, "baseline_edge_count": int(np.count_nonzero(baseline)),
-                    "augmented_edge_count": int(np.count_nonzero(augmented)), "arms": arms})
+    # One MIG-compatible INVOKE envelope per independent seed cluster. The
+    # local process pool is the compute backend; results retain seed order.
+    jobs = [build_phase45_seed_job(int(seed), asdict(cfg)) for seed in cfg.seeds]
+    if cfg.workers == 1:
+        seed_batches = [_execute_phase45_mig_job(job) for job in jobs]
+    else:
+        with ProcessPoolExecutor(max_workers=cfg.workers) as executor:
+            seed_batches = list(executor.map(_execute_phase45_mig_job, jobs))
+    rows = [row for batch in seed_batches for row in batch]
 
     contrasts = {
         "topology_effect_under_naive_routing": ("redundant_naive", "control_naive"),
