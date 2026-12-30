@@ -80,3 +80,4 @@ versioned [STEA evidence artifact schema](schemas/stea-evidence-attribution.v0.1
 The automated synthetic benchmark exports an evidence-attribution JSON record.
 This remains a synthetic research demonstration, not causal attribution or
 production validation.
+\n\n## STEA Phase 2: real-observation intake\n\nThe read-only Prometheus adapter and explicit directed topology loader are implemented in `srs.prometheus_adapter`. They align range-vector metrics to UTC cadence buckets, preserve missing values, calculate topology descriptors, and export a provenance-bearing observation frame. No labels or model probabilities are fabricated; downstream STEA attribution still requires independently validated predictors and an observable outcome. See [STEA Phase 2 protocol](docs/stea-phase-2-real-observation-intake.md).\n
