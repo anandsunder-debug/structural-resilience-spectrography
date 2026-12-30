@@ -49,3 +49,8 @@ Verified CI status and the current evidence boundary are documented in [Availabl
 ## Automated benchmark
 
 Run `python scripts/run_benchmark.py` to generate JSON and CSV outputs locally. GitHub Actions also runs the benchmark on relevant pushes or manually and uploads a 90-day `synthetic-benchmark-results` artifact. The benchmark compares SRI-only, spectral-only, combined, and load-only control models over repeated grouped-seed splits, with split-level percentile intervals and a training-label permutation diagnostic. See [automated benchmark documentation](docs/automated-synthetic-benchmark.md) for interpretation boundaries.
+
+
+## Topology generalization and telemetry robustness
+
+The automated benchmark now includes leave-one-topology-family-out evaluation across ring, random, star and mesh graphs, with disjoint training/test seed groups and a grid of telemetry noise and missingness conditions. Results and evidence limitations are documented in [topology generalization results](docs/topology-generalization-results-2026-12-30.md). The latest benchmark artifact is available from [GitHub Actions run #6](https://github.com/anandsunder-debug/structural-resilience-spectrography/actions/runs/52677510664).
