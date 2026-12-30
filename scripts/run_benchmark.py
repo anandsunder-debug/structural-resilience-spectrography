@@ -7,6 +7,7 @@ from pathlib import Path
 
 from srs.adaptive_fusion import run_adaptive_fusion_study
 from srs.experiment import ExperimentConfig, run_robust_benchmark
+from srs.evidence_attribution import run_synthetic_evidence_attribution
 from srs.generalization import run_generalization_study
 
 
@@ -78,7 +79,17 @@ def main() -> None:
                 metrics.get("accuracy"), metrics.get("balanced_accuracy"),
                 metrics.get("brier_score"), metrics.get("roc_auc"), item["status"],
             ])
+    evidence = run_synthetic_evidence_attribution(
+        ExperimentConfig(graph_families=("ring", "random", "star", "mesh")),
+        bootstrap_samples=1000,
+    )
+    (output / "evidence-attribution.json").write_text(
+        json.dumps(evidence, indent=2, sort_keys=True, allow_nan=False) + "\\n",
+        encoding="utf-8",
+    )
     print(json.dumps({
+        "evidence_attribution_state": evidence["evidence_state"],
+        "evidence_attribution_sample_count": evidence["sample_count"],
         "row_count": result["row_count"],
         "generalization_rows": len(generalization["results"]),
         "adaptive_fusion_rows": adaptive["evaluated_rows"],
