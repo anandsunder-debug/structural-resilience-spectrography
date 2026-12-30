@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 
 from srs.experiment import ExperimentConfig, run_robust_benchmark
+from srs.generalization import run_generalization_study
 
 
 def main() -> None:
@@ -40,8 +41,24 @@ def main() -> None:
                     model, metric, values["mean"], values["ci95"][0],
                     values["ci95"][1], values["valid_splits"],
                 ])
+    generalization = run_generalization_study(
+        ExperimentConfig(graph_families=("ring", "random", "star", "mesh")),
+        noise_levels=(0.0, 0.05, 0.15),
+        missing_rates=(0.0, 0.1, 0.25),
+    )
+    (output / "generalization.json").write_text(
+        json.dumps(generalization, indent=2, sort_keys=True, allow_nan=False) + "\\n",
+        encoding="utf-8",
+    )
+    with (output / "generalization-summary.csv").open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.writer(handle)
+        writer.writerow(["held_out_family", "model", "noise_std_train_feature_units", "missing_feature_rate", "accuracy", "balanced_accuracy", "brier_score", "roc_auc", "status"])
+        for item in generalization["results"]:
+            metrics = item.get("metrics", {})
+            writer.writerow([item.get("held_out_family"), item.get("model"), item.get("noise_std_train_feature_units"), item.get("missing_feature_rate"), metrics.get("accuracy"), metrics.get("balanced_accuracy"), metrics.get("brier_score"), metrics.get("roc_auc"), item["status"]])
     print(json.dumps({
         "row_count": result["row_count"],
+        "generalization_rows": len(generalization["results"]),
         "repeats": result["repeats"],
         "permutation_control": result["permutation_control"],
         "sha256": result["sha256"],
