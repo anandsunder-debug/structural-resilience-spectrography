@@ -44,3 +44,8 @@ The harness is explicitly synthetic and illustrative. Its scores are not evidenc
 ## Available results
 
 Verified CI status and the current evidence boundary are documented in [Available implementation and CI results](docs/available-results-2026-12-30.md). CI success confirms the automated test suite passes; it is not a claim that the synthetic benchmark has been executed or that combined features outperform individual feature families.
+
+
+## Automated benchmark
+
+Run `python scripts/run_benchmark.py` to generate JSON and CSV outputs locally. GitHub Actions also runs the benchmark on relevant pushes or manually and uploads a 90-day `synthetic-benchmark-results` artifact. The benchmark compares SRI-only, spectral-only, combined, and load-only control models over repeated grouped-seed splits, with split-level percentile intervals and a training-label permutation diagnostic. See [automated benchmark documentation](docs/automated-synthetic-benchmark.md) for interpretation boundaries.
