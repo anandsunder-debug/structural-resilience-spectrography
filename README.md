@@ -80,4 +80,13 @@ versioned [STEA evidence artifact schema](schemas/stea-evidence-attribution.v0.1
 The automated synthetic benchmark exports an evidence-attribution JSON record.
 This remains a synthetic research demonstration, not causal attribution or
 production validation.
-\n\n## STEA Phase 2: real-observation intake\n\nThe read-only Prometheus adapter and explicit directed topology loader are implemented in `srs.prometheus_adapter`. They align range-vector metrics to UTC cadence buckets, preserve missing values, calculate topology descriptors, and export a provenance-bearing observation frame. No labels or model probabilities are fabricated; downstream STEA attribution still requires independently validated predictors and an observable outcome. See [STEA Phase 2 protocol](docs/stea-phase-2-real-observation-intake.md).\n
+
+
+## STEA Phase 2: real-observation intake
+
+The read-only Prometheus adapter and explicit directed topology loader are implemented in `srs.prometheus_adapter`. They align range-vector metrics to UTC cadence buckets, preserve missing values, calculate topology descriptors, and export a provenance-bearing observation frame. No labels or model probabilities are fabricated; downstream STEA attribution still requires independently validated predictors and an observable outcome. See [STEA Phase 2 protocol](docs/stea-phase-2-real-observation-intake.md).
+
+
+## Run STEA real-observation intake
+
+Use `python scripts/ingest_prometheus.py` to query a Prometheus-compatible endpoint and create a versioned observation frame from an explicit `caller,callee` topology CSV. The CLI accepts timezone-aware ISO-8601 bounds, a cadence, and repeatable named `--query NAME=PROMQL` arguments. Optional bearer authentication is read from `PROMETHEUS_BEARER_TOKEN` (or the variable selected with `--token-env`); credentials are not passed on the command line. See [the runnable ingestion guide](docs/stea-phase-2-running-ingestion.md). The output intentionally leaves outcome labels and model probabilities null; it is not an attribution result.

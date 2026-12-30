@@ -4,7 +4,7 @@ from srs.prometheus_adapter import PrometheusSeries, align_prometheus_series, bu
 
 def test_alignment_preserves_missingness_and_averages_series():
     series = {"latency": [PrometheusSeries({"service":"a"}, ((10,.1),(20,.3))),
-                          PrometheusSeries({"service":"b"}, ((10,.3,)))],
+                          PrometheusSeries({"service":"b"}, ((10,.3),))],
               "errors": [PrometheusSeries({}, ((10,0.0),))]}
     rows = align_prometheus_series(series, start=10, end=20, cadence_seconds=10)
     assert rows[0]["metrics"]["latency"] == pytest.approx(.2)
