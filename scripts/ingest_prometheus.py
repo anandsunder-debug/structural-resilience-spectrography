@@ -10,6 +10,7 @@ from urllib.parse import urlparse
 
 from srs.prometheus_adapter import (
     build_stea_observation_frame,
+    build_service_level_observation_frame,
     fetch_prometheus_range,
     load_directed_topology_csv,
     write_observation_frame,
@@ -48,6 +49,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--query", action="append", required=True, type=parse_query,
                         metavar="NAME=PROMQL", help="Named PromQL query; repeat for each telemetry feature")
     parser.add_argument("--output", required=True, type=Path, help="Output JSON observation frame")
+    parser.add_argument("--service-level", action="store_true", help="Preserve service identity and emit one row per service and time bucket")
+    parser.add_argument("--service-label", default="service", help="Prometheus label containing the service name (default: service)")
     parser.add_argument("--timeout", type=float, default=15.0)
     parser.add_argument("--token-env", default="PROMETHEUS_BEARER_TOKEN",
                         help="Environment variable containing an optional bearer token")
@@ -88,9 +91,11 @@ def main(argv: list[str] | None = None) -> int:
             "expected_metrics": list(query_map),
             "authentication": "bearer_token" if token else "none",
         }
-        frame = build_stea_observation_frame(
+        frame_builder = build_service_level_observation_frame if args.service_level else build_stea_observation_frame
+        frame_kwargs = {"service_label": args.service_label} if args.service_level else {}
+        frame = frame_builder(
             metric_series, topology, start=args.start, end=args.end,
-            cadence_seconds=args.cadence_seconds, provenance=provenance,
+            cadence_seconds=args.cadence_seconds, provenance=provenance, **frame_kwargs,
         )
         write_observation_frame(frame, args.output)
     except (OSError, RuntimeError, ValueError) as exc:
@@ -98,6 +103,7 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     print(f"Wrote {len(frame['records'])} observation records to {args.output}")
+    print(f"Observation schema: {frame['schema_version']}")
     print("Outcome labels and prediction probabilities remain null pending independent validation.")
     return 0
 
