@@ -134,3 +134,128 @@ def build_stea_observation_frame(metric_series: dict[str, Iterable[PrometheusSer
 
 def write_observation_frame(payload: dict[str, Any], path: str | Path) -> None:
     Path(path).write_text(json.dumps(payload, indent=2, sort_keys=True), encoding="utf-8")
+
+
+def service_topology_descriptors(topology: dict[str, Any]) -> dict[str, dict[str, float]]:
+    """Return directed, service-local structural descriptors for every topology node."""
+    nodes = list(topology["nodes"])
+    outgoing = {node: set() for node in nodes}
+    incoming = {node: set() for node in nodes}
+    edge_set = set()
+    for caller, callee in topology["edges"]:
+        if caller not in outgoing or callee not in incoming:
+            raise ValueError("topology edge references a node absent from topology.nodes")
+        outgoing[caller].add(callee)
+        incoming[callee].add(caller)
+        edge_set.add((caller, callee))
+    n = len(nodes)
+    result = {}
+    for node in nodes:
+        downstream, upstream = outgoing[node], incoming[node]
+        neighbours = downstream | upstream
+        reciprocal = sum((other, node) in edge_set for other in downstream)
+        result[node] = {
+            "service_in_degree": float(len(upstream)),
+            "service_out_degree": float(len(downstream)),
+            "service_total_degree": float(len(neighbours)),
+            "service_downstream_count": float(len(downstream)),
+            "service_upstream_count": float(len(upstream)),
+            "service_reciprocal_downstream_fraction": float(reciprocal / len(downstream)) if downstream else 0.0,
+            "service_degree_fraction": float(len(neighbours) / max(1, n - 1)),
+        }
+    return result
+
+
+def build_service_level_observation_frame(
+    metric_series: dict[str, Iterable[PrometheusSeries]],
+    topology: dict[str, Any], *, start: float, end: float, cadence_seconds: int,
+    provenance: dict[str, Any], service_label: str = "service",
+) -> dict[str, Any]:
+    """Build one observation per service and UTC bucket, preserving service identity.
+
+    Every Prometheus series must carry the configured service label. Series are
+    averaged only within the same service, named metric and cadence bucket.
+    Services without samples remain present with null telemetry values.
+    """
+    if not service_label.strip():
+        raise ValueError("service_label must be non-empty")
+    required = {"prometheus_url", "query_map", "topology_source", "operator_family"}
+    missing = required - set(provenance)
+    if missing:
+        raise ValueError(f"provenance missing required fields: {sorted(missing)}")
+    if provenance["operator_family"] != "directed_load_aware":
+        raise ValueError("this adapter currently supports directed_load_aware topology only")
+    aligned_template = align_prometheus_series(
+        {}, start=start, end=end, cadence_seconds=cadence_seconds,
+        expected_metrics=provenance.get("expected_metrics") or metric_series.keys(),
+    )
+    buckets = [row["timestamp_epoch"] for row in aligned_template]
+    bucket_set = set(buckets)
+    nodes = set(topology["nodes"])
+    sums, counts = defaultdict(float), defaultdict(int)
+    series_counts = defaultdict(int)
+    for metric_name, series_list in metric_series.items():
+        for series in series_list:
+            service = (series.metric.get(service_label) or "").strip()
+            if not service:
+                raise ValueError(f"Prometheus series for {metric_name} is missing label {service_label!r}")
+            if service not in nodes:
+                raise ValueError(f"Prometheus service {service!r} is absent from the explicit topology")
+            for timestamp, value in series.values:
+                bucket = int(round(timestamp / cadence_seconds) * cadence_seconds)
+                if bucket in bucket_set:
+                    key = (service, bucket, metric_name)
+                    sums[key] += float(value)
+                    counts[key] += 1
+                    series_counts[(service, bucket)] += 1
+    architecture = service_topology_descriptors(topology)
+    expected = sorted(set(provenance.get("expected_metrics") or metric_series.keys()) | set(metric_series))
+    records = []
+    for bucket in buckets:
+        timestamp = _utc_iso(bucket)
+        for service in sorted(nodes):
+            values = {
+                name: sums[(service, bucket, name)] / counts[(service, bucket, name)]
+                if counts[(service, bucket, name)] else None
+                for name in expected
+            }
+            missing = sum(value is None for value in values.values())
+            records.append({
+                "timestamp": timestamp,
+                "service_id": service,
+                "architecture_features": architecture[service].copy(),
+                "telemetry_features": values,
+                "quality": {
+                    "missingness_rate": missing / len(expected) if expected else 1.0,
+                    "missing_metric_count": missing,
+                    "metric_count": len(expected),
+                    "observed_sample_count": sum(counts[(service, bucket, name)] for name in expected),
+                    "observed_series_count": series_counts[(service, bucket)],
+                },
+                "outcome_label": None,
+                "prediction_probabilities": None,
+            })
+    return {
+        "schema_version": "stea-observation-frame.v0.2",
+        "created_at": _utc_iso(time.time()),
+        "observer_frame": {
+            "start": _utc_iso(start), "end": _utc_iso(end),
+            "cadence_seconds": cadence_seconds,
+            "operator_family": provenance["operator_family"],
+            "missingness_policy": "preserve_null_and_report_rate",
+            "topology_direction": topology["direction"],
+            "observation_unit": "service_time_bucket",
+            "service_label": service_label,
+        },
+        "provenance": {**provenance, "service_label": service_label,
+                       "series_aggregation": "mean_within_service_metric_bucket"},
+        "topology": topology,
+        "records": records,
+        "limitations": [
+            "Service identity is taken only from the explicitly configured Prometheus label.",
+            "Topology is a static explicit snapshot for the full observation interval.",
+            "Local descriptors represent the supplied directed graph, not inferred runtime causality.",
+            "Outcome labels and prediction probabilities remain null until independently established.",
+            "Predictive attribution is not causal attribution.",
+        ],
+    }

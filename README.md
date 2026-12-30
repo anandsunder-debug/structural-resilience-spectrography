@@ -107,3 +107,14 @@ label independence. Service-level validation still requires a label-preserving
 Prometheus observation frame and service-local architecture features. The
 current Phase 2 adapter aggregates series and applies global topology features,
 so it must not yet be interpreted as service-level evidence.
+
+### Service-level STEA observation frame v0.2
+
+The Prometheus adapter now has an opt-in `--service-level` mode that preserves
+the configured service label, emits one record per service and cadence bucket,
+retains missing service/metric observations, and calculates directed
+service-local topology descriptors. See the
+[service-level v0.2 protocol](docs/stea-service-level-observation-frame-v0.2.md)
+and [v0.2 schema](schemas/stea-observation-frame.v0.2.schema.json).
+The original v0.1 aggregate mode remains available for backward compatibility.
+This is still observation intake only: labels and predictions remain null.

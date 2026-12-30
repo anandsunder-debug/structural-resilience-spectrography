@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "STEA Service-Level Observation Frame v0.2",
+  "type": "object",
+  "required": ["schema_version", "created_at", "observer_frame", "provenance", "topology", "records", "limitations"],
+  "properties": {
+    "schema_version": {"const": "stea-observation-frame.v0.2"},
+    "created_at": {"type": "string", "format": "date-time"},
+    "observer_frame": {
+      "type": "object",
+      "required": ["start", "end", "cadence_seconds", "operator_family", "missingness_policy", "topology_direction", "observation_unit", "service_label"],
+      "properties": {
+        "start": {"type": "string", "format": "date-time"},
+        "end": {"type": "string", "format": "date-time"},
+        "cadence_seconds": {"type": "integer", "minimum": 1},
+        "operator_family": {"const": "directed_load_aware"},
+        "missingness_policy": {"const": "preserve_null_and_report_rate"},
+        "topology_direction": {"const": "caller_to_callee"},
+        "observation_unit": {"const": "service_time_bucket"},
+        "service_label": {"type": "string", "minLength": 1}
+      }
+    },
+    "provenance": {"type": "object", "required": ["prometheus_url", "query_map", "topology_source", "operator_family", "service_label", "series_aggregation"]},
+    "topology": {"type": "object", "required": ["nodes", "edges", "direction"]},
+    "records": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["timestamp", "service_id", "architecture_features", "telemetry_features", "quality", "outcome_label", "prediction_probabilities"],
+        "properties": {
+          "timestamp": {"type": "string", "format": "date-time"},
+          "service_id": {"type": "string", "minLength": 1},
+          "architecture_features": {"type": "object"},
+          "telemetry_features": {"type": "object"},
+          "quality": {"type": "object", "required": ["missingness_rate", "missing_metric_count", "metric_count", "observed_sample_count", "observed_series_count"]},
+          "outcome_label": {"type": ["number", "null"]},
+          "prediction_probabilities": {"type": ["object", "null"]}
+        }
+      }
+    },
+    "limitations": {"type": "array", "items": {"type": "string"}}
+  }
+}
