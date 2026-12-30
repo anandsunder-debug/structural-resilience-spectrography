@@ -129,10 +129,23 @@ def _simulate(seed: int, family: str, load: float, config: ExperimentConfig) -> 
         adjacency, coupling, stress, np.full(n, load * 0.1),
         np.full(n, load), condition_limit=1e12
     )
+    # Generic topology descriptors support context-aware models without family labels.
+    degree = np.count_nonzero(adjacency, axis=1).astype(float)
+    undirected_edges = (adjacency > 0) | (adjacency.T > 0)
+    possible_pairs = max(1, n * (n - 1))
+    topology_density = float(np.count_nonzero(undirected_edges) / possible_pairs)
+    degree_cv = float(np.std(degree) / max(float(np.mean(degree)), 1e-12))
+    topology_reciprocity = float(
+        np.sum((adjacency > 0) & (adjacency.T > 0)) /
+        max(1, np.sum(adjacency > 0))
+    )
     # Binary outcome is defined by the simulated cascade, not inferred from features.
     cascade = bool(np.sum(failed) >= 2)
     return {
         "seed": seed, "family": family, "load": load,
+        "topology_density": topology_density,
+        "topology_degree_cv": degree_cv,
+        "topology_reciprocity": topology_reciprocity,
         "cascade": int(cascade), "failed_nodes": int(np.sum(failed)),
         "sri_load": float(sri.sri_load),
         "spectral_rms": float(spectral["rms"]),
