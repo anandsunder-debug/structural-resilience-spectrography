@@ -47,7 +47,7 @@ def main() -> None:
         missing_rates=(0.0, 0.1, 0.25),
     )
     (output / "generalization.json").write_text(
-        json.dumps(generalization, indent=2, sort_keys=True, allow_nan=False) + "\\n",
+        json.dumps(generalization, indent=2, sort_keys=True, allow_nan=False) + "\n",
         encoding="utf-8",
     )
     with (output / "generalization-summary.csv").open("w", newline="", encoding="utf-8") as handle:
