@@ -8,6 +8,13 @@ on:
       - "tests/test_phase49_failure_prediction.py"
       - "docs/phase-4-9-failure-propagation-prediction.md"
       - ".github/workflows/phase-4-9-failure-propagation-prediction.yml"
+  pull_request:
+    paths:
+      - "src/srs/phase49_failure_prediction.py"
+      - "scripts/run_phase49_failure_prediction.py"
+      - "tests/test_phase49_failure_prediction.py"
+      - "docs/phase-4-9-failure-propagation-prediction.md"
+      - ".github/workflows/phase-4-9-failure-propagation-prediction.yml"
   workflow_dispatch:
     inputs:
       seeds:
