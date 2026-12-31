@@ -20,6 +20,13 @@ on:
         required: true
         default: "2000"
         type: string
+  push:
+    branches:
+      - main
+    paths:
+      - "src/srs/phase48_rcaeval.py"
+      - "scripts/run_phase48_rcaeval.py"
+      - ".github/workflows/phase-4-8-public-rcaeval-benchmark.yml"
 
 permissions:
   contents: read
@@ -28,6 +35,10 @@ jobs:
   benchmark:
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    env:
+      DATASET: ${{ inputs.dataset || 'RE2-OB' }}
+      FOLDS: ${{ inputs.folds || '5' }}
+      BOOTSTRAP_SAMPLES: ${{ inputs.bootstrap_samples || '2000' }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -44,9 +55,9 @@ jobs:
         run: |
           python scripts/run_phase48_rcaeval.py \
             --download \
-            --dataset "${{ inputs.dataset }}" \
-            --folds "${{ inputs.folds }}" \
-            --bootstrap-samples "${{ inputs.bootstrap_samples }}" \
+            --dataset "$DATASET" \
+            --folds "$FOLDS" \
+            --bootstrap-samples "$BOOTSTRAP_SAMPLES" \
             --data-dir data/rcaeval \
             --output phase-4-8-rcaeval-results.json
       - name: Upload evidence report
