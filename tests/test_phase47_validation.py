@@ -60,8 +60,8 @@ def test_phase47_runs_chronological_group_heldout_comparison(tmp_path):
 
 
 def test_group_crossing_temporal_boundary_is_purged():
-    timestamps = np.array([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], dtype=float)
-    groups = np.array(["a", "b", "c", "d", "e", "e", "f", "g", "h", "i"])
+    timestamps = np.array([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], dtype=float)
+    groups = np.array(["a", "b", "c", "d", "e", "f", "g", "h", "e", "i", "j", "k"])
     train, test, cutoff, purged = chronological_group_split(timestamps, groups, test_fraction=.3)
     assert "e" in purged
     assert not (set(groups[train]) & set(groups[test]))
