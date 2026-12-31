@@ -119,8 +119,6 @@ def chronological_group_split(timestamps, groups, *, test_fraction=0.30):
         raise AssertionError("empty temporal split")
     if np.max(timestamps[train]) >= np.min(timestamps[test]):
         raise AssertionError("temporal ordering violated")
-    if len(np.unique(np.concatenate([np.asarray([]), np.unique([])]))) < 0:
-        raise AssertionError("unreachable")
     if len(np.unique(train)) < 1 or not train.any() or not test.any():
         raise ValueError("temporal split produced an empty partition")
     return train, test, cutoff, sorted(crossing)
