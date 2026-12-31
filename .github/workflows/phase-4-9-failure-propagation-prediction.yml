@@ -1,0 +1,50 @@
+name: Phase 4.9 pre-decision failure propagation prediction
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/srs/phase49_failure_prediction.py"
+      - "scripts/run_phase49_failure_prediction.py"
+      - "tests/test_phase49_failure_prediction.py"
+      - "docs/phase-4-9-failure-propagation-prediction.md"
+      - ".github/workflows/phase-4-9-failure-propagation-prediction.yml"
+  pull_request:
+    paths:
+      - "src/srs/phase49_failure_prediction.py"
+      - "scripts/run_phase49_failure_prediction.py"
+      - "tests/test_phase49_failure_prediction.py"
+      - "docs/phase-4-9-failure-propagation-prediction.md"
+      - ".github/workflows/phase-4-9-failure-propagation-prediction.yml"
+  workflow_dispatch:
+    inputs:
+      seeds:
+        description: "Number of independent random seed clusters"
+        required: false
+        default: "80"
+      bootstrap_samples:
+        description: "Grouped bootstrap replicates"
+        required: false
+        default: "2000"
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install project
+        run: python -m pip install -e ".[dev]"
+      - name: Run tests
+        run: python -m pytest -q
+      - name: Execute Phase 4.9 experiment
+        run: |
+          python scripts/run_phase49_failure_prediction.py --seeds "${{ inputs.seeds || '80' }}" --bootstrap-samples "${{ inputs.bootstrap_samples || '2000' }}" --output phase-4-9-results.json
+      - name: Upload evidence artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase-4-9-failure-propagation-evidence
+          path: phase-4-9-results.json
+          retention-days: 90
