@@ -290,10 +290,10 @@ def evaluate_feature_sets(rows: list[dict[str, Any]], *, folds: int = 5,
             # Replace the zero placeholder with paired per-case differences.
             left = {r["case_id"]: r[metric] for r in metrics[comparator]}
             right = {r["case_id"]: r[metric] for r in metrics["telemetry_only"]}
-            paired = [{"case_id": case, metric: left[case] - right[case]}
+            paired = [{"case_id": case, "left": left[case], "right": right[case]}
                       for case in sorted(left)]
             comparisons[f"{comparator}_minus_telemetry_{metric}"] = _group_bootstrap_delta(
-                paired, groups_by_case, metric, metric,
+                paired, groups_by_case, "left", "right",
                 samples=bootstrap_samples, seed=seed + len(comparisons))
     return {
         "folds": folds,
