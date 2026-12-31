@@ -1,0 +1,77 @@
+name: Phase 4.7 real-observation validation
+
+on:
+  workflow_dispatch:
+    inputs:
+      dataset_path:
+        description: Repository path to an approved, sanitized Phase 4.7 CSV
+        required: true
+        default: data/stea/phase47_real_observations.csv
+        type: string
+      test_fraction:
+        description: Chronological holdout fraction (0.15 to 0.5)
+        required: true
+        default: "0.30"
+        type: string
+      bootstrap_samples:
+        description: Grouped bootstrap replicates (minimum 200)
+        required: true
+        default: "2000"
+        type: string
+      ridge:
+        description: Fixed logistic L2 regularization strength
+        required: true
+        default: "1.0"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install package
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]"
+      - name: Validate dataset path
+        env:
+          DATASET_PATH: ${{ inputs.dataset_path }}
+        run: |
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          path = Path(os.environ["DATASET_PATH"])
+          if path.is_absolute() or ".." in path.parts or not path.is_file():
+              raise SystemExit("Dataset path must be an existing repository file without path traversal.")
+          if path.suffix.lower() != ".csv":
+              raise SystemExit("Dataset must be a CSV file.")
+          PY
+      - name: Run Phase 4.7 validation
+        env:
+          DATASET_PATH: ${{ inputs.dataset_path }}
+          TEST_FRACTION: ${{ inputs.test_fraction }}
+          BOOTSTRAP_SAMPLES: ${{ inputs.bootstrap_samples }}
+          RIDGE: ${{ inputs.ridge }}
+        run: |
+          python scripts/run_phase47_validation.py \
+            --input "$DATASET_PATH" \
+            --output phase-4-7-results.json \
+            --test-fraction "$TEST_FRACTION" \
+            --bootstrap-samples "$BOOTSTRAP_SAMPLES" \
+            --ridge "$RIDGE"
+      - name: Upload result artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase-4-7-real-observation-results
+          path: phase-4-7-results.json
+          if-no-files-found: error
+          retention-days: 90
